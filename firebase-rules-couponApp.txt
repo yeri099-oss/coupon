@@ -1,0 +1,25 @@
+    // ===== couponApp 시작 (꽃밥 할인쿠폰) =====
+    function couponEmail() {
+      return request.auth == null ? '' : request.auth.token.get('email', '');
+    }
+    function couponIsAdmin() {
+      return couponEmail() == 'admin@coupon.goodbab.app';
+    }
+    function couponStore() {
+      return couponEmail() == 'insadong@coupon.goodbab.app' ? 'insadong'
+        : (couponEmail() == 'bukchon@coupon.goodbab.app' ? 'bukchon' : 'none');
+    }
+    match /couponApp_coupons/{code} {
+      allow get: if couponIsAdmin() || couponStore() != 'none';
+      allow list: if couponIsAdmin()
+        || (couponStore() != 'none' && resource.data.usedStore == couponStore());
+      allow create, update, delete: if couponIsAdmin();
+      allow update: if couponStore() != 'none'
+        && resource.data.status == 'active'
+        && request.time <= resource.data.expiresAt
+        && request.resource.data.status == 'used'
+        && request.resource.data.usedStore == couponStore()
+        && request.resource.data.usedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'usedStore', 'usedAt']);
+    }
+    // ===== couponApp 끝 =====
