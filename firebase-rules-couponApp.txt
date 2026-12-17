@@ -9,6 +9,10 @@
       return couponEmail() == 'insadong@coupon.goodbab.app' ? 'insadong'
         : (couponEmail() == 'bukchon@coupon.goodbab.app' ? 'bukchon' : 'none');
     }
+    // 사용 처리 때 매장이 남기는 성함, 메모: 비우거나 글자 수 제한 안의 글
+    function couponOptText(v, n) {
+      return v == null || (v is string && v.size() <= n);
+    }
     match /couponApp_coupons/{code} {
       allow get: if couponIsAdmin() || couponStore() != 'none';
       allow list: if couponIsAdmin()
@@ -20,6 +24,8 @@
         && request.resource.data.status == 'used'
         && request.resource.data.usedStore == couponStore()
         && request.resource.data.usedAt == request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'usedStore', 'usedAt']);
+        && couponOptText(request.resource.data.get('usedName', null), 40)
+        && couponOptText(request.resource.data.get('usedMemo', null), 200)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'usedStore', 'usedAt', 'usedName', 'usedMemo']);
     }
     // ===== couponApp 끝 =====
